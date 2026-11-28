@@ -79,8 +79,9 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
     private Paint mockPaint;
     private Paint brightMockPaint;
 
-    private static final long EXTERAGRAM_ID = 1571726392;
-    private static final String EXTERAGRAM_USERNAME = "exteraGram";
+    // OrbGram: preview shows our own channel (id unknown -> resolved by username)
+    private static final long EXTERAGRAM_ID = 0;
+    private static final String EXTERAGRAM_USERNAME = "orb_gram";
 
     public AvatarCornersPreviewCell(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider, int mode) {
         super(context);

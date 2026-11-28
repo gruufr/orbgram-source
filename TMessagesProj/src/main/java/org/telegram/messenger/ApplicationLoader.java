@@ -377,6 +377,8 @@ public class ApplicationLoader extends Application implements Provider {
             FileLog.d("load libs time = " + (SystemClock.elapsedRealtime() - startTime));
         }
 
+        com.exteragram.messenger.orbgram.OrbCrashReport.install();
+
         if (BuildVars.DEBUG_VERSION || ExteraConfig.getPluginsEngine()) {
             var oldDefaultUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((t, e) -> {

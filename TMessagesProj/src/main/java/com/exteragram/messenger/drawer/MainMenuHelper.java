@@ -243,7 +243,7 @@ public class MainMenuHelper {
                 });
             }, null);
             case ORB_READ_LATER -> new MenuItemInfo(
-                    R.drawable.msg_saved,
+                    R.drawable.menu_feature_hourglass,
                     getString(R.string.OrbReadLater),
                     () -> fragment.presentFragment(new com.exteragram.messenger.orbgram.OrbReadLaterActivity()),
                     null

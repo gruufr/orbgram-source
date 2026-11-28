@@ -834,12 +834,27 @@ public class TranscribeButton {
 
             @Override
             public void onLanguageNotDownloaded(String language) {
-
+                // OrbGram: модели ещё нет — останавливаем кружок и предлагаем скачать
+                var err = new TLRPC.TL_error();
+                err.text = "RECOGNIZE_MODEL_MISSING";
+                onComplete.run(null, err);
+                AndroidUtilities.runOnUIThread(() -> {
+                    var fragment = org.telegram.ui.LaunchActivity.getLastFragment();
+                    if (fragment == null) return;
+                    for (var model : VoiceRecognitionController.getInstance().listAvailableModels("vosk")) {
+                        if (model.getLanguage().equals(language)) {
+                            com.exteragram.messenger.speech.ui.RecognitionModelDialogs.showDownloadDialog(fragment, language, model, () -> {});
+                            return;
+                        }
+                    }
+                });
             }
 
             @Override
             public void onLanguageNotSupported(String language) {
-
+                var err = new TLRPC.TL_error();
+                err.text = "RECOGNIZE_FAILED";
+                onComplete.run(null, err);
             }
         });
     }

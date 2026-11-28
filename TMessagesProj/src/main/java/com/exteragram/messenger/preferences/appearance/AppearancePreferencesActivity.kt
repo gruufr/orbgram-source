@@ -93,7 +93,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_NAVIGATION_BAR_STYLE,
         NEW_FAB_STYLE,
         NEW_PROFILE_ACTIONS_STYLE,
-        NEW_PLAYER_STYLE;
+        NEW_PLAYER_STYLE,
+        HIDE_STORY_FAB, // OrbGram
+        HIDE_SETTINGS_TAB; // OrbGram
 
         val id: Int = ordinal + 1
     }
@@ -185,6 +187,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(AppearanceItem.CENTER_TITLE, getString(R.string.CenterTitle), centerTitle, linkAlias = "centerTitle"))
         items.add(uCheck(AppearanceItem.HIDE_STORIES, getString(R.string.HideStories), hideStories, linkAlias = "hideStories"))
         items.add(uCheck(AppearanceItem.HIDE_FLOATING_BUTTON, getString(R.string.HideFloatingButton), hideFloatingButton, linkAlias = "hideFloatingButton"))
+        items.add(uCheck(AppearanceItem.HIDE_STORY_FAB, getString(R.string.OrbHideStoryFab), hideStoryFab, linkAlias = "hideStoryFab"))
+        items.add(uCheck(AppearanceItem.HIDE_SETTINGS_TAB, getString(R.string.OrbHideSettingsTab), com.exteragram.messenger.orbHideSettingsTab, linkAlias = "hideSettingsTab"))
         items.add(uCheck(AppearanceItem.HIDE_DIALOGS_SEARCH_BAR, getString(R.string.HideDialogsSearchBar), hideDialogsSearchBar, linkAlias = "hideDialogsSearchBar"))
         items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.SenderMiniAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
         items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleText], linkAlias = "actionBarTitle"))
@@ -269,6 +273,17 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.HIDE_FLOATING_BUTTON -> {
                 toggleBooleanSettingAndRefresh(item) { hideFloatingButton = it }
                 parentLayout.rebuildFragments(0)
+            }
+            AppearanceItem.HIDE_STORY_FAB -> {
+                toggleBooleanSettingAndRefresh(item) { hideStoryFab = it }
+                parentLayout.rebuildFragments(0)
+            }
+            AppearanceItem.HIDE_SETTINGS_TAB -> {
+                // OrbGram: the main screen applies it when it comes back (MainTabsActivity.onResume)
+                toggleBooleanSettingAndRefresh(item) {
+                    com.exteragram.messenger.orbHideSettingsTab = it
+                    if (it) com.exteragram.messenger.drawer.ensureSettingsVisibility()
+                }
             }
             AppearanceItem.HIDE_DIALOGS_SEARCH_BAR -> {
                 toggleBooleanSettingAndRefresh(item) { hideDialogsSearchBar = it }

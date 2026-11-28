@@ -75,12 +75,21 @@ object BadgesController {
     const val STAFF_BADGE_DOC_ID = 6917842770000004L
     val STAFF_BADGE = BadgeDTO(STAFF_BADGE_DOC_ID, null)
 
+    // OrbGram: the official project channel
+    const val OFFICIAL_BADGE_DOC_ID = 6917842770000005L
+    const val OFFICIAL_CHANNEL_ID = 5704464905L
+    val OFFICIAL_BADGE = BadgeDTO(OFFICIAL_BADGE_DOC_ID, null)
+
+    @JvmStatic
+    fun isOfficialChannel(chatId: Long): Boolean = chatId == OFFICIAL_CHANNEL_ID
+
     /** OrbStatusBadgeDrawable kind for a fake badge document id, 0 for a normal emoji. */
     @JvmStatic
     fun orbStatusBadgeKind(documentId: Long): Int = when (documentId) {
         BETA_BADGE_DOC_ID -> OrbStatusBadgeDrawable.BETA
         SUPPORT_BADGE_DOC_ID -> OrbStatusBadgeDrawable.SUPPORT
         STAFF_BADGE_DOC_ID -> OrbStatusBadgeDrawable.STAFF
+        OFFICIAL_BADGE_DOC_ID -> OrbStatusBadgeDrawable.OFFICIAL
         else -> 0
     }
 
@@ -150,6 +159,10 @@ object BadgesController {
             // OrbGram: остальным — значок статуса «Саппорт» / «Бета» (список с panel.gruu.net)
             if (isUser) {
                 return statusBadge(id)
+            }
+            // OrbGram: значок официального канала проекта
+            if (isOfficialChannel(id)) {
+                return OFFICIAL_BADGE
             }
         } catch (e: Exception) {
             FileLog.e(e)
@@ -338,6 +351,11 @@ object BadgesController {
         showButton: Boolean? = null
     ) {
         chat ?: return
+        if (isOfficialChannel(chat.id)) {
+            // OrbGram: окно с пояснением, что это настоящий канал
+            com.exteragram.messenger.orbgram.OrbBadgeSheet.show(fragment, OrbStatusBadgeDrawable.OFFICIAL, null, resourcesProvider)
+            return
+        }
         val isExtera = isExtera(chat)
         val isTrusted = isTrusted(chat.id)
         val fallbackText = if (isExtera) {

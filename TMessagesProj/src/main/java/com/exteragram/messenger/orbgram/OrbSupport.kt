@@ -35,4 +35,18 @@ object OrbSupport {
         }
         return OrbStatuses.isSupport(userId) || prefs().getBoolean(key, false)
     }
+
+    /**
+     * Once per install: if no speech language was chosen yet, pick Russian so the
+     * transcribe button is visible right away. A later "none" by the user stays.
+     */
+    @JvmStatic
+    fun applySpeechDefault() {
+        val p = prefs()
+        if (p.getBoolean("speech_default_applied", false)) return
+        p.edit().putBoolean("speech_default_applied", true).apply()
+        if (com.exteragram.messenger.recognitionLanguage == "none") {
+            com.exteragram.messenger.recognitionLanguage = "ru"
+        }
+    }
 }

@@ -154,6 +154,10 @@ public class SupporterWelcomeSheet extends SupporterSheet {
     }
 
     public static SupporterWelcomeSheet show(BaseFragment fragment, int mode, Theme.ResourcesProvider resourcesProvider, SupporterEnterFrom enterFrom, long badgeDocumentId) {
+        // OrbGram: supporter sheets are disabled
+        if (true) {
+            return null;
+        }
         if (fragment == null || fragment.getParentActivity() == null) {
             return null;
         }

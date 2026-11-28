@@ -5,6 +5,7 @@
 
 package com.exteragram.messenger.orbgram
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.exteragram.messenger.preferences.BasePreferencesActivity
@@ -29,6 +30,44 @@ class OrbReadLaterActivity : BasePreferencesActivity() {
         listView.adapter?.update(true)
     }
 
+    override fun createView(context: Context): View {
+        val view = super.createView(context)
+        // OrbGram: the bottom-menu switch lives in ⋮, not in the list (so it does not get in the way)
+        actionBar.createMenu().addItem(0, R.drawable.ic_ab_other).apply {
+            contentDescription = getString(R.string.AccDescrMoreOptions)
+            setOnClickListener { v -> showMenu(v) }
+        }
+        OrbReadLaterSwipe.attach(listView, ::isEntryAt, ::removeAt)
+        return view
+    }
+
+    private fun showMenu(anchor: View) {
+        val shown = com.exteragram.messenger.orbReadLaterTab
+        ItemOptions.makeOptions(this, anchor)
+            .add(if (shown) R.drawable.msg_cancel else R.drawable.menu_feature_hourglass,
+                getString(if (shown) R.string.OrbReadLaterTabRemove else R.string.OrbReadLaterTabAdd)) {
+                setTabShown(!shown)
+            }
+            .show()
+    }
+
+    /** Removes the list entry shown at this adapter position (swipe). */
+    private fun removeAt(position: Int): Boolean {
+        if (!isEntryAt(position)) return false
+        val item = listView.adapter?.getItem(position) ?: return false
+        val e = entries.getOrNull(item.id - 1) ?: return false
+        OrbReadLater.remove(currentAccount, e.dialogId, e.messageId)
+        listView.adapter?.update(true)
+        return true
+    }
+
+    /** true for rows that are list entries (only they can be swiped away). */
+    fun isEntryAt(position: Int): Boolean {
+        if (position < 0) return false
+        val item = listView.adapter?.getItem(position) ?: return false
+        return item.id in 1..entries.size
+    }
+
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         entries = OrbReadLater.list(currentAccount)
         entries.forEachIndexed { i, e ->
@@ -37,7 +76,7 @@ class OrbReadLaterActivity : BasePreferencesActivity() {
                 e.preview.isEmpty() -> getString(R.string.OrbReadLaterNoPreview)
                 else -> e.preview
             }
-            items.add(uButton(i + 1, e.title, R.drawable.msg_saved,
+            items.add(uButton(i + 1, e.title, R.drawable.menu_feature_hourglass,
                 value = LocaleController.formatDateAudio(e.added / 1000, false),
                 subtext = preview, showDivider = i != entries.lastIndex))
         }
@@ -64,5 +103,13 @@ class OrbReadLaterActivity : BasePreferencesActivity() {
             }
             .show()
         return true
+    }
+
+    companion object {
+        /** Shows/hides the "Read later" button in the bottom menu (applied when the main screen resumes). */
+        @JvmStatic
+        fun setTabShown(shown: Boolean) {
+            com.exteragram.messenger.orbReadLaterTab = shown
+        }
     }
 }

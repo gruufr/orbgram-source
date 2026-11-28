@@ -681,8 +681,100 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         view.setPivotY(pivotY);
     }
 
+    // OrbGram: drag one tab to a new place (used for the "Read later" button)
+    public interface OnTabDropped {
+        void onDropped(View tab);
+    }
+
+    private View dragTab;
+    private OnTabDropped dragListener;
+    private boolean dragging;
+    private float dragTouchX;
+    private float dragBaseTranslation;
+
+    public boolean isInTabDragMode() {
+        return dragTab != null;
+    }
+
+    /** Lifts the tab; the next touch on it drags it, release drops it between the nearest tabs. */
+    public void startTabDragMode(View tab, OnTabDropped listener) {
+        dragTab = tab;
+        dragListener = listener;
+        dragging = false;
+        tab.animate().scaleX(1.12f).scaleY(1.12f).setDuration(180).start();
+        tab.setTranslationZ(dp(4));
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    public void stopTabDragMode() {
+        if (dragTab == null) return;
+        final View tab = dragTab;
+        dragTab = null;
+        dragListener = null;
+        dragging = false;
+        tab.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+        tab.setTranslationZ(0);
+    }
+
+    private boolean handleTabDrag(MotionEvent ev) {
+        final View tab = dragTab;
+        final int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            final View under = findChildUnder(this, ev.getX(), ev.getY());
+            if (under != tab) {
+                // a touch somewhere else ends the mode
+                stopTabDragMode();
+                return false;
+            }
+            dragging = true;
+            dragTouchX = ev.getX();
+            dragBaseTranslation = tab.getTranslationX();
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+        if (!dragging) return false;
+        if (action == MotionEvent.ACTION_MOVE) {
+            float t = dragBaseTranslation + ev.getX() - dragTouchX;
+            final float minT = getPaddingLeft() - tab.getLeft();
+            final float maxT = getWidth() - getPaddingRight() - tab.getRight();
+            tab.setTranslationX(Math.max(minT, Math.min(maxT, t)));
+            invalidate();
+            return true;
+        }
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            final float center = tab.getX() + tab.getWidth() / 2f;
+            // the first visible tab (in order) whose center is to the right of the dropped tab
+            int newIndex = getChildCount();
+            for (int i = 0; i < getChildCount(); i++) {
+                final View child = getChildAt(i);
+                if (child == tab || child.getVisibility() != VISIBLE || !isViewVisible(child)) continue;
+                if (child.getX() + child.getWidth() / 2f > center) {
+                    newIndex = i;
+                    break;
+                }
+            }
+            final OnTabDropped listener = dragListener;
+            stopTabDragMode();
+            final int oldIndex = indexOfChild(tab);
+            if (newIndex > oldIndex) newIndex--; // the tab itself is removed first
+            if (newIndex != oldIndex) {
+                removeView(tab);
+                addView(tab, newIndex);
+                setViewVisible(tab, true, true);
+            } else {
+                requestLayout();
+            }
+            if (listener != null) listener.onDropped(tab);
+            return true;
+        }
+        return true;
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (dragTab != null && handleTabDrag(ev)) {
+            return true;
+        }
         // extera
         if (swipeSelectionEnabled) {
             final int action = ev.getActionMasked();

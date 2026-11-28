@@ -4924,6 +4924,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButtonStories.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
         floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
+        floatingButtonStories.setOnLongClickListener(v -> initialDialogsType == DIALOGS_TYPE_DEFAULT
+                && com.exteragram.messenger.orbgram.OrbFabs.showHideMenu(this, v, true, this::orbRefreshFabs));
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
@@ -4950,8 +4952,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 openWriteContacts();
             }
         });
+        floatingButton3.setOnLongClickListener(v -> initialDialogsType == DIALOGS_TYPE_DEFAULT && !inPreviewMode
+                && com.exteragram.messenger.orbgram.OrbFabs.showHideMenu(this, v, false, this::orbRefreshFabs));
 
-        if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT && !shouldHideDialogsFabBySetting() && !ExteraConfig.getHideStories()) {
+        if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT && !shouldHideStoryFabBySetting() && !ExteraConfig.getHideStories()) {
             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {
                 storyHint = new HintView2(context, HintView2.DIRECTION_RIGHT)
                         .setRounding(8)
@@ -9315,14 +9319,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 && initialDialogsType == DIALOGS_TYPE_DEFAULT;
     }
 
+    private void orbRefreshFabs() {
+        updateFloatingButtonVisibility(true);
+        updateFloatingButtonOffset();
+    }
+
+    private boolean shouldHideStoryFabBySetting() {
+        return ExteraConfig.getHideStoryFab() && initialDialogsType == DIALOGS_TYPE_DEFAULT;
+    }
+
     private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !(shouldHideDialogsFabBySetting() || onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        // OrbGram: «Новый чат» и камера скрываются по отдельности
+        final boolean baseVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        final boolean isVisible = baseVisible && !shouldHideDialogsFabBySetting();
 
         if (floatingButton3 != null) {
             floatingButton3.setButtonVisible(isVisible, animated);
         }
         if (floatingButtonStories != null) {
-            boolean storiesVisible = isVisible && !ExteraConfig.getHideStories();
+            boolean storiesVisible = baseVisible && !ExteraConfig.getHideStories() && !shouldHideStoryFabBySetting();
             floatingButtonStories.setButtonVisible(storiesVisible, animated);
             if (!storiesVisible) {
                 if (storyHint != null) {
@@ -9344,9 +9359,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             floatingButton3.setTranslationY(baseTranslationY);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
+            // OrbGram: если «Новый чат» скрыт, камера встаёт на его место
+            final float storiesY = shouldHideDialogsFabBySetting() ? baseTranslationY : baseTranslationY - dp(52);
+            floatingButtonStories.setTranslationY(storiesY);
             if (storyHint != null) {
-                storyHint.setTranslationY(baseTranslationY - dp(52));
+                storyHint.setTranslationY(storiesY);
             }
         }
     }

@@ -130,7 +130,7 @@ class AppNavigationPreferencesActivity : BasePreferencesActivity() {
         itemDetails[MainMenuItem.PLUGINS.id] = ItemInfo(getString(R.string.Plugins), R.drawable.msg_plugins)
         itemDetails[MainMenuItem.BROWSER.id] = ItemInfo(getString(R.string.BrowserSettingsTitle), R.drawable.msg2_language)
         itemDetails[MainMenuItem.QR.id] = ItemInfo(getString(R.string.AuthAnotherClient), R.drawable.msg_qrcode)
-        itemDetails[MainMenuItem.ORB_READ_LATER.id] = ItemInfo(getString(R.string.OrbReadLater), R.drawable.msg_saved)
+        itemDetails[MainMenuItem.ORB_READ_LATER.id] = ItemInfo(getString(R.string.OrbReadLater), R.drawable.menu_feature_hourglass)
         itemDetails[MainMenuItem.ORB_IDEA.id] = ItemInfo(getString(R.string.OrbSuggestIdea), R.drawable.menu_lightbulb)
 
         mainMenuHiddenItems.removeIf { id -> id == MainMenuItem.DIVIDER.id }

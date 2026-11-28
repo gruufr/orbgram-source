@@ -41,11 +41,21 @@ object OrbWhatsNew {
 
     private class Highlight(val demo: OrbDemoView.Kind, val title: Int, val text: Int)
 
+    // the first release: an overview of what makes OrbGram different
     private val HIGHLIGHTS = listOf(
+        Highlight(OrbDemoView.Kind.PRIVACY, R.string.OrbNewPrivacyTitle, R.string.OrbNewPrivacyText),
+        Highlight(OrbDemoView.Kind.LOCK, R.string.OrbNewLockTitle, R.string.OrbNewLockText),
+        Highlight(OrbDemoView.Kind.NOTE, R.string.OrbNewNoteTitle, R.string.OrbNewNoteText),
         Highlight(OrbDemoView.Kind.READ_LATER, R.string.OrbReadLater, R.string.OrbNewReadLaterText),
         Highlight(OrbDemoView.Kind.REMIND, R.string.OrbRemind, R.string.OrbNewRemindText),
-        Highlight(OrbDemoView.Kind.SCREENSHOT, R.string.OrbNewScreenshotTitle, R.string.OrbNewScreenshotText),
-        Highlight(OrbDemoView.Kind.IDEA, R.string.OrbSuggestIdea, R.string.OrbNewIdeaText),
+        Highlight(OrbDemoView.Kind.FABS, R.string.OrbNewFabsTitle, R.string.OrbNewFabsText),
+        Highlight(OrbDemoView.Kind.IDEA, R.string.OrbNewSupportTitle, R.string.OrbNewSupportText),
+    )
+
+    /** Shown only to "Support" accounts: offline voice transcription and the movable "All chats" tab. */
+    private val SUPPORT_HINTS = listOf(
+        Highlight(OrbDemoView.Kind.SPEECH, R.string.OrbNewSpeechTitle, R.string.OrbNewSpeechText),
+        Highlight(OrbDemoView.Kind.FOLDERS, R.string.OrbNewFoldersTitle, R.string.OrbNewFoldersText),
     )
 
     class Release(val title: String, val date: String, val items: List<String>)
@@ -68,6 +78,7 @@ object OrbWhatsNew {
         if (SharedConfig.appLocked) return
         val fragment = LaunchActivity.getSafeLastFragment() ?: return
         if (fragment.visibleDialog != null) return
+        if (OrbCrashReport.offer(fragment)) return
         val code = BuildVars.BUILD_VERSION
         if (OrbWelcome.isPending()) {
             // a clean install: greet instead of listing changes
@@ -125,7 +136,8 @@ object OrbWhatsNew {
         built.sheet.setOnDismissListener(DialogInterface.OnDismissListener { onClosed?.run() })
 
         built.content.addView(OrbSheet.banner(context, rp, getString(R.string.OrbWhatsNew), "OrbGram ${BuildVars.BUILD_VERSION_STRING}"))
-        for (h in HIGHLIGHTS) {
+        val cards = if (OrbSupport.isActive()) HIGHLIGHTS + SUPPORT_HINTS else HIGHLIGHTS
+        for (h in cards) {
             built.content.addView(OrbSheet.card(context, rp, h.demo, getString(h.title), getString(h.text)), OrbSheet.cardParams())
         }
         addHistory(context, rp, built.content)

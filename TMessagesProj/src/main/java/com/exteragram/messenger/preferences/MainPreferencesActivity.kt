@@ -26,6 +26,7 @@ import com.exteragram.messenger.orbgram.OrbBugReport
 import com.exteragram.messenger.orbgram.OrbWhatsNew
 import com.exteragram.messenger.preferences.components.HeaderSettingsCell
 import com.exteragram.messenger.updater.OrbUpdater
+import com.exteragram.messenger.updater.OrbUpdateProgressView
 import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.system.VibratorUtils
@@ -61,12 +62,14 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         ORB_WHATS_NEW,
         ORB_IDEA,
         ORB_READ_LATER,
-        ORB_WELCOME;
+        ORB_WELCOME,
+        ORB_READ_LATER_TAB;
 
         val id: Int = ordinal + 1
     }
 
     private lateinit var headerSettingsCell: HeaderSettingsCell
+    private var progressView: OrbUpdateProgressView? = null
 
     override fun getTitle(): String = getString(R.string.Preferences)
     override fun needHideTitle(): Boolean = true
@@ -115,7 +118,8 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(PreferenceItem.ORB_WHATS_NEW, getString(R.string.OrbWhatsNew), R.drawable.msg_info,
             subtext = if (OrbWhatsNew.hasUnseen()) getString(R.string.OrbWhatsNewUnseen) else null,
             value = BuildVars.BUILD_VERSION_STRING, accent = OrbWhatsNew.hasUnseen(), searchable = false))
-        items.add(uButton(PreferenceItem.ORB_READ_LATER, getString(R.string.OrbReadLater), R.drawable.msg_saved, searchable = false))
+        items.add(uButton(PreferenceItem.ORB_READ_LATER, getString(R.string.OrbReadLater), R.drawable.menu_feature_hourglass, searchable = false))
+        items.add(uCheck(PreferenceItem.ORB_READ_LATER_TAB, getString(R.string.OrbReadLaterTabSetting), com.exteragram.messenger.orbReadLaterTab, searchable = false))
         items.add(uButton(PreferenceItem.ORB_WELCOME, getString(R.string.OrbWelcomeShow), R.drawable.msg_info, searchable = false))
         items.add(uButton(PreferenceItem.ORB_IDEA, getString(R.string.OrbSuggestIdea), R.drawable.menu_lightbulb,
             subtext = getString(R.string.OrbSuggestIdeaInfoShort), searchable = false))
@@ -157,6 +161,9 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.ORB_IDEA -> com.exteragram.messenger.orbgram.OrbIdea.start(this)
             PreferenceItem.ORB_READ_LATER -> presentFragment(com.exteragram.messenger.orbgram.OrbReadLaterActivity())
             PreferenceItem.ORB_WELCOME -> com.exteragram.messenger.orbgram.OrbWelcome.show(this)
+            PreferenceItem.ORB_READ_LATER_TAB -> toggleBooleanSettingAndRefresh(item) {
+                com.exteragram.messenger.orbgram.OrbReadLaterActivity.setTabShown(it)
+            }
         }
     }
 
@@ -183,7 +190,12 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         val err = OrbUpdater.error
         return when (OrbUpdater.state) {
             OrbUpdater.State.CHECKING -> uButton(PreferenceItem.ORB_UPDATE, getString(R.string.OrbChecking), R.drawable.msg_retry, value = current, searchable = false)
-            OrbUpdater.State.DOWNLOADING -> uButton(PreferenceItem.ORB_UPDATE, formatString(R.string.OrbDownloading, OrbUpdater.progress), R.drawable.msg_download, searchable = false)
+            OrbUpdater.State.DOWNLOADING -> {
+                // OrbGram: a bar that fills from left to right instead of a bare percent
+                val v = progressView ?: OrbUpdateProgressView(listView.context, resourceProvider).also { progressView = it }
+                v.setProgress(info?.versionName ?: "", OrbUpdater.progress)
+                UItem.asCustom(PreferenceItem.ORB_UPDATE.id, v)
+            }
             OrbUpdater.State.AVAILABLE -> uButton(
                 PreferenceItem.ORB_UPDATE, formatString(R.string.OrbUpdateTo, info?.versionName ?: ""), R.drawable.msg_download,
                 subtext = err ?: info?.notes?.takeIf { it.isNotBlank() } ?: getString(R.string.OrbTapToInstall),

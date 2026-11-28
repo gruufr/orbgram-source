@@ -248,6 +248,9 @@ var hideActionBarStatus by BooleanPref(false)
 var centerTitle by BooleanPref(false)
 var hideStories by BooleanPref(false)
 var hideFloatingButton by BooleanPref(false)
+var hideStoryFab by BooleanPref(false) // OrbGram: hide only the camera button
+var orbReadLaterTab by BooleanPref(false) // OrbGram: "Read later" in the bottom menu
+var orbHideSettingsTab by BooleanPref(false) // OrbGram: no Settings tab in the bottom bar
 var hideDialogsSearchBar by BooleanPref(false)
 var senderMiniAvatars by BooleanPref(true)
 var titleText by IntegerPref(0)

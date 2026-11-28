@@ -39,6 +39,10 @@ object OrbBadgeSheet {
                 title = getString(R.string.OrbBadgeStaffTitle)
                 text = getString(R.string.OrbBadgeStaffText)
             }
+            OrbStatusBadgeDrawable.OFFICIAL -> {
+                title = getString(R.string.OrbBadgeOfficialTitle)
+                text = getString(R.string.OrbBadgeOfficialText)
+            }
             OrbStatusBadgeDrawable.SUPPORT -> {
                 title = getString(R.string.OrbBadgeSupportTitle)
                 text = formatString(R.string.OrbBadgeSupportText, name)

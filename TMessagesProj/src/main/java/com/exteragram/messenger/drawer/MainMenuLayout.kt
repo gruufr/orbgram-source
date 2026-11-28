@@ -141,7 +141,8 @@ fun getDefaultMainMenuLayout(): ArrayList<Int> = ArrayList<Int>().apply {
 
 fun ensureSettingsVisibility() {
     val settingsId = MainMenuItem.SETTINGS.id
-    if (!hidden()) return
+    // OrbGram: also when only the Settings tab is hidden from the bottom bar
+    if (!hidden() && !com.exteragram.messenger.orbHideSettingsTab) return
     if (mainMenuLayout.contains(settingsId)) return
 
     mainMenuHiddenItems.remove(settingsId)

@@ -104,6 +104,7 @@ public class VoiceRecognitionController {
 
     public static boolean isCustomRecognitionEnabled() {
         if (!OrbSupport.isActive()) return false; // OrbGram: офлайн-расшифровка только для статуса «Саппорт»
+        OrbSupport.applySpeechDefault(); // OrbGram: русский по умолчанию, один раз
         return !Objects.equals(ExteraConfig.getRecognitionLanguage(), "none");
     }
 

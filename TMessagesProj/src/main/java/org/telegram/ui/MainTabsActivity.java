@@ -97,11 +97,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final String ARG_DRAWER_ACCOUNT_PREVIEW = "drawer_account_preview";
 
     public int getTabsCount() {
-        int count = 3;
+        int count = 2; // chats + profile
         if (hasContactsOrFeedTab()) {
             count++;
         }
+        if (hasCallsOrSettingsTab()) {
+            count++;
+        }
         return count;
+    }
+
+    // OrbGram: the Settings tab can be hidden (the Calls tab, when on, takes the same place)
+    private boolean hasCallsOrSettingsTab() {
+        return getUserConfig().showCallsTab || !ExteraConfig.getOrbHideSettingsTab();
     }
 
     private boolean isFeedTabEnabled() {
@@ -121,11 +129,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private int getPositionCallsOrSettings() {
+        if (!hasCallsOrSettingsTab()) return -1;
         return hasContactsOrFeedTab() ? 2 : 1;
     }
 
     private int getPositionProfile() {
-        return hasContactsOrFeedTab() ? 3 : 2;
+        return 1 + (hasContactsOrFeedTab() ? 1 : 0) + (hasCallsOrSettingsTab() ? 1 : 0);
     }
 
     private static final int INDEX_CHATS = 0;
@@ -134,12 +143,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_CALLS = 3;
     private static final int INDEX_PROFILE = 4;
     private static final int INDEX_FEED = 5;
+    private static final int INDEX_READ_LATER = 6; // OrbGram: кнопка, а не страница — открывает экран поверх
 
     private int indexToPosition(int index) {
         if (index == INDEX_CHATS) return getPositionChats();
         if (index == INDEX_CONTACTS || index == INDEX_FEED) return getPositionContacts();
         if (index == INDEX_SETTINGS || index == INDEX_CALLS) return getPositionCallsOrSettings();
         if (index == INDEX_PROFILE) return getPositionProfile();
+        if (index == INDEX_READ_LATER) return -1;
         return 0;
     }
 
@@ -338,6 +349,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        checkUi_readLaterTabVisible(false);
+        orbCheckSettingsTabOnResume();
         blur3_updateColors();
         checkUi_tabsPosition();
         checkUi_fadeView();
@@ -396,7 +409,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setClipChildren(false);
         MainTabsUiHelper.applyTabsLayoutStyle(tabsView);
 
-        tabs = new GlassTabView[6];
+        tabs = new GlassTabView[7];
         tabs[INDEX_CHATS] = GlassTabView.createMainNavigationTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_CHATS].setOnLongClickListener(v -> {
             int position = indexToPosition(INDEX_CHATS);
@@ -470,6 +483,27 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return true;
         });
 
+        tabs[INDEX_READ_LATER] = GlassTabView.createMainNavigationTab(context, resourceProvider, GlassTabView.TabAnimation.READ_LATER, R.string.OrbReadLaterShort);
+        tabs[INDEX_READ_LATER].setOnLongClickListener(v -> {
+            if (tabsView.isInTabDragMode()) return true;
+            ItemOptions.makeOptions(this, v)
+                    .add(R.drawable.tabs_reorder, getString(R.string.OrbReadLaterTabMove), () -> {
+                        // OrbGram: drag the button to another place in the bottom menu
+                        tabsView.startTabDragMode(v, dropped -> orbSaveReadLaterTabPlace());
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.OrbReadLaterTabMoveHint)).show();
+                    })
+                    .add(R.drawable.msg_archive_hide, getString(R.string.OrbReadLaterTabRemove), () -> {
+                        com.exteragram.messenger.orbgram.OrbReadLaterActivity.setTabShown(false);
+                        checkUi_readLaterTabVisible(true);
+                    })
+                    .setGravity(Gravity.CENTER_HORIZONTAL)
+                    .translate(0, -dp(4))
+                    .setScrimViewBackground(MainTabsUiHelper.createMainTabsScrimBackground(resourceProvider, false))
+                    .setDismissOnMoveOutside(true)
+                    .show();
+            return true;
+        });
+
         tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_CONTACTS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_PROFILE]);
@@ -480,6 +514,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             final int index = a;
             tabs[index].setOnClickListener(v -> {
                 if (viewPager.isManualScrolling() || viewPager.isTouch()) {
+                    return;
+                }
+
+                if (index == INDEX_READ_LATER) {
+                    presentFragment(new com.exteragram.messenger.orbgram.OrbReadLaterActivity());
                     return;
                 }
 
@@ -502,19 +541,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             });
         }
 
-        int[] tabOrder = {
-                INDEX_CHATS,
-                INDEX_FEED,
-                INDEX_CONTACTS,
-                INDEX_SETTINGS,
-                INDEX_CALLS,
-                INDEX_PROFILE
-        };
+        int[] tabOrder = orbTabOrder();
         for (int index : tabOrder) {
             tabsView.addView(tabs[index]);
             tabsView.setViewVisible(tabs[index], true, false);
         }
         checkUi_contactsOrFeedTabVisible(false);
+        checkUi_readLaterTabVisible(false);
         checkUi_callTabVisible(getUserConfig().showCallsTab, false);
 
         selectTab(viewPager.getCurrentPosition(), false);
@@ -766,6 +799,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
                     });
                 });
+        // OrbGram: hide the Settings tab (Settings stay in the side menu)
+        io.add(R.drawable.msg_archive_hide, getString(R.string.OrbHideSettingsTab), () -> orbSetSettingsTabHidden(true));
         io.addGap();
 
         MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext, id ->
@@ -847,7 +882,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
-            if (currentPosition != getPositionCallsOrSettings() && dropCallsFragmentAfterPageScroll) {
+            if (currentPosition != getPositionCallsOrSettings() && dropCallsFragmentAfterPageScroll && getPositionCallsOrSettings() >= 0) {
                 dropFragmentAtPosition(getPositionCallsOrSettings());
                 dropCallsFragmentAfterPageScroll = false;
             }
@@ -1220,7 +1255,25 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else if (id == NotificationCenter.callTabsVisibleToggled) {
             final boolean callTabsVisible = getUserConfig().showCallsTab;
             checkUi_callTabVisible(callTabsVisible, true);
-            if (viewPager != null && viewPager.getCurrentPosition() == getPositionCallsOrSettings()) {
+            if (ExteraConfig.getOrbHideSettingsTab() && viewPager != null) {
+                // OrbGram: with the Settings tab hidden, the Calls tab adds/removes a page
+                final int callsPosition = hasContactsOrFeedTab() ? 2 : 1;
+                final int oldPosition = viewPager.getCurrentPosition();
+                int newPosition = oldPosition;
+                if (callTabsVisible) {
+                    if (oldPosition >= callsPosition) newPosition = oldPosition + 1;
+                } else {
+                    if (oldPosition == callsPosition) newPosition = getPositionChats();
+                    else if (oldPosition > callsPosition) newPosition = oldPosition - 1;
+                }
+                clearAllHiddenFragments();
+                for (int a = 0; a < getTabsCount() + 1; a++) {
+                    dropFragmentAtPosition(a);
+                }
+                viewPager.currentPosition = newPosition;
+                viewPager.rebuild(false);
+                selectTab(newPosition, false);
+            } else if (viewPager != null && viewPager.getCurrentPosition() == getPositionCallsOrSettings()) {
                 viewPager.scrollToPosition(getPositionChats());
                 selectTab(getPositionChats(), true);
                 dropCallsFragmentAfterPageScroll = true;
@@ -1417,10 +1470,98 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
+    // OrbGram: the place of the "Read later" button = the tab it stands before (-1 = the last)
+    private static final String ORB_TABS_PREFS = "orbgram_tabs";
+    private static final String ORB_READ_LATER_BEFORE = "read_later_before";
+
+    private int[] orbTabOrder() {
+        final int[] base = {INDEX_CHATS, INDEX_FEED, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
+        final int before = ApplicationLoader.applicationContext
+                .getSharedPreferences(ORB_TABS_PREFS, android.content.Context.MODE_PRIVATE)
+                .getInt(ORB_READ_LATER_BEFORE, INDEX_PROFILE);
+        final int[] order = new int[base.length + 1];
+        int n = 0;
+        boolean placed = false;
+        for (int index : base) {
+            if (!placed && index == before) {
+                order[n++] = INDEX_READ_LATER;
+                placed = true;
+            }
+            order[n++] = index;
+        }
+        if (!placed) order[n] = INDEX_READ_LATER;
+        return order;
+    }
+
+    private void orbSaveReadLaterTabPlace() {
+        final int pos = tabsView.indexOfChild(tabs[INDEX_READ_LATER]);
+        int before = -1;
+        if (pos >= 0 && pos + 1 < tabsView.getChildCount()) {
+            final View next = tabsView.getChildAt(pos + 1);
+            for (int i = 0; i < tabs.length; i++) {
+                if (tabs[i] == next) {
+                    before = i;
+                    break;
+                }
+            }
+        }
+        ApplicationLoader.applicationContext
+                .getSharedPreferences(ORB_TABS_PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putInt(ORB_READ_LATER_BEFORE, before).apply();
+    }
+
+    private void checkUi_readLaterTabVisible(boolean animated) {
+        if (tabsView != null && tabs != null && tabs[INDEX_READ_LATER] != null) {
+            tabsView.setViewVisible(tabs[INDEX_READ_LATER], ExteraConfig.getOrbReadLaterTab(), animated);
+        }
+    }
+
     private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callTabsVisible, animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callTabsVisible && !ExteraConfig.getOrbHideSettingsTab(), animated);
             tabsView.setViewVisible(tabs[INDEX_CALLS], callTabsVisible, animated);
+        }
+    }
+
+    /** OrbGram: hides/shows the Settings tab; the pager is rebuilt because the page count changes. */
+    private void orbSetSettingsTabHidden(boolean hidden) {
+        if (ExteraConfig.getOrbHideSettingsTab() == hidden) return;
+        final boolean pageCountChanges = !getUserConfig().showCallsTab;
+        int oldPosition = viewPager != null ? viewPager.getCurrentPosition() : 0;
+        final int settingsPosition = getPositionCallsOrSettings();
+        ExteraConfig.setOrbHideSettingsTab(hidden);
+        if (hidden) com.exteragram.messenger.drawer.MainMenuLayout.ensureSettingsVisibility();
+        checkUi_callTabVisible(getUserConfig().showCallsTab, true);
+        if (!pageCountChanges || viewPager == null) return;
+        int newPosition = oldPosition;
+        if (hidden) {
+            if (oldPosition == settingsPosition) newPosition = getPositionChats();
+            else if (oldPosition > settingsPosition) newPosition = oldPosition - 1;
+        } else {
+            final int newSettingsPosition = getPositionCallsOrSettings();
+            if (oldPosition >= newSettingsPosition) newPosition = oldPosition + 1;
+        }
+        clearAllHiddenFragments();
+        for (int a = 0; a < getTabsCount() + 1; a++) {
+            dropFragmentAtPosition(a);
+        }
+        viewPager.currentPosition = newPosition;
+        viewPager.rebuild(false);
+        selectTab(newPosition, false);
+        if (hidden) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.OrbSettingsTabHidden), getString(R.string.OrbSettingsTabHiddenHint)).show();
+        }
+    }
+
+    /** OrbGram: the switch in Appearance may have changed the Settings tab while we were in the background. */
+    private void orbCheckSettingsTabOnResume() {
+        if (tabsView != null && tabs != null && tabs[INDEX_SETTINGS] != null) {
+            final boolean shouldBeVisible = !getUserConfig().showCallsTab && !ExteraConfig.getOrbHideSettingsTab();
+            if (tabsView.isViewVisible(tabs[INDEX_SETTINGS]) != shouldBeVisible && !getUserConfig().showCallsTab) {
+                final boolean target = ExteraConfig.getOrbHideSettingsTab();
+                ExteraConfig.setOrbHideSettingsTab(!target);
+                orbSetSettingsTabHidden(target);
+            }
         }
     }
 

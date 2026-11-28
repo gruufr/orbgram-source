@@ -67,6 +67,10 @@ public class SupporterBadgeEditSheet extends SupporterSheet {
     private SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow emojiDialog;
 
     public static SupporterBadgeEditSheet show(BaseFragment fragment, Runnable onSaved) {
+        // OrbGram: supporter sheets are disabled
+        if (true) {
+            return null;
+        }
         if (fragment.getParentActivity() == null) {
             return null;
         }

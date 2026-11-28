@@ -26,6 +26,21 @@ class OrbStatusBadgeDrawable(val kind: Int) : Drawable() {
         const val BETA = 1
         const val SUPPORT = 2
         const val STAFF = 3
+        /** The official OrbGram channel: the arrow from the app icon in a "cookie" (chosen 28.11.2026). */
+        const val OFFICIAL = 4
+
+        // the arrow of orbgram-logo (512 box); its area center (216.6, 215.8) goes to the badge center
+        private const val ARROW_512 = "M146 193 L259 156 C270 153 280 163 276 175 L239 287 C235 298 220 298 215 288 " +
+            "C207 272 198 253 186 242 C174 231 160 225 145 218 C134 212 135 197 146 193 Z"
+        private const val ARROW_SCALE = 0.36f
+        private val officialArrow96: Path by lazy {
+            PathParser.createPathFromPathData(ARROW_512).apply {
+                transform(Matrix().apply {
+                    setScale(ARROW_SCALE, ARROW_SCALE)
+                    postTranslate(48f - 216.6f * ARROW_SCALE, 48f - 215.8f * ARROW_SCALE)
+                })
+            }
+        }
 
         /** Support-account badge: 1 = shield + headset, 2 = "sunny" + wrench, 3 = message bubble + check. */
         const val STAFF_VARIANT = 2
@@ -146,6 +161,9 @@ class OrbStatusBadgeDrawable(val kind: Int) : Drawable() {
         } else if (kind == STAFF) {
             staffBack96.transform(matrix, back)
             staffFront96.transform(matrix, front)
+        } else if (kind == OFFICIAL) {
+            cookie96.transform(matrix, back)
+            officialArrow96.transform(matrix, front)
         } else {
             rect.set(left, top, left + size, top + size)
             back.addRoundRect(rect, SQUARE_RADIUS_96 * scale, SQUARE_RADIUS_96 * scale, Path.Direction.CW)
@@ -165,7 +183,7 @@ class OrbStatusBadgeDrawable(val kind: Int) : Drawable() {
 
         val backColor: Int
         val frontColor: Int
-        if (kind == SUPPORT || kind == STAFF) {
+        if (kind == SUPPORT || kind == STAFF || kind == OFFICIAL) {
             if (grey) {
                 backColor = if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
                 frontColor = if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()

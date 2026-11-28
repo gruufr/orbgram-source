@@ -50010,7 +50010,7 @@ public class ChatActivity extends BaseFragment implements
                     boolean orbSaved = com.exteragram.messenger.orbgram.OrbReadLater.contains(currentAccount, selectedObject.getDialogId(), selectedObject.getId());
                     items.add(LocaleController.getString(orbSaved ? R.string.OrbReadLaterRemove : R.string.OrbReadLater));
                     options.add(OPTION_ORB_READ_LATER);
-                    icons.add(R.drawable.msg_saved);
+                    icons.add(R.drawable.menu_feature_hourglass);
                 }
                 if (ExteraConfig.getShowRepeatMessageButton()) {
                     if (!selectedObject.isSponsored() && chatMode != MODE_SCHEDULED && (!selectedObject.needDrawBluredPreview() || selectedObject.hasExtendedMediaPreview()) &&
